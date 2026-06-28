@@ -57,6 +57,10 @@ make test      # Run tests
 make format    # Run swift-format
 ```
 
+## Linux port
+
+A native Linux reimplementation is in progress under [`supacode-linux/`](supacode-linux/) — Rust + Relm4 + gtk4-rs + libadwaita, with [VTE](https://crates.io/crates/vte4) as the terminal (SwiftUI and libghostty's embedded apprt don't exist on Linux). It is additive and does not affect the macOS app: the Swift app + its tests act as a read-only behavior spec, and parity is enforced by porting the reducer tests to a Rust conformance harness. It's early — Phase 0 (de-risking spikes); the `core` crate builds and tests offline with `cd supacode-linux && cargo test -p supacode-core`. See the [design doc](docs/superpowers/specs/2026-06-27-supacode-linux-port-design.md) and [AGENTS.md](AGENTS.md#linux-port-supacode-linux).
+
 ## Contributing
 
 - I actual prefer a well written issue describing features/bugs u want rather than a vibe-coded PR

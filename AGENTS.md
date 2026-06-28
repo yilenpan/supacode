@@ -24,6 +24,15 @@ xcodebuild test -project supacode.xcodeproj -scheme supacode -destination "platf
 
 Requires [mise](https://mise.jdx.dev/) for zig, swiftlint, swift-format, xcbeautify, and xcsift tooling. Run `mise install` once to fetch the pinned versions.
 
+## Linux port (`supacode-linux/`)
+
+The repo also hosts a native **Linux** reimplementation under `supacode-linux/` (Rust + Relm4 + gtk4-rs + libadwaita + VTE). It is **additive and isolated**: it does not touch the macOS Swift app or its build, and `make build-app` / `make test` never compile or run it. The macOS Swift app + its tests are a **read-only behavior spec** for the port — parity is enforced by translating the reducer tests into a Rust conformance harness, not by sharing a binary.
+
+- Cargo workspace with two crates: `core` (pure, std-only domain/reducer logic — builds and tests fully **offline**, no GTK) and `app` (the GTK4/vte4 shell). The `app` crate is intentionally **not yet a workspace member** (added in a later phase), so the core tasks build without the GTK stack.
+- Build/test the core slice: `cd supacode-linux && cargo test -p supacode-core`. The repo's `make test` targets the macOS app (needs Xcode) and does **not** cover the Linux port.
+- Status: **Phase 0** (de-risking spikes). Only the command-palette filter/ranking slice is ported so far — `core/src/command_palette/` with `core/src/command_palette/PORTED.md` tracking Swift→Rust test coverage parity. The Swift `Kind.ghosttyCommand` is deliberately renamed `Kind::TerminalCommand` (terminal-agnostic) in the port.
+- Design + plan: `docs/superpowers/specs/2026-06-27-supacode-linux-port-design.md` and `docs/superpowers/plans/2026-06-27-supacode-linux-phase-0.md`.
+
 ## Building on macOS 26.4+ (Tahoe)
 
 On macOS 26.4+ the GhosttyKit build fails to link with a wall of `undefined symbol: _malloc, _free, _sigaction, …` in `build_zcu.o`. **The fix is to build against Xcode 26.3, not the toolchain version.**
