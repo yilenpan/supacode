@@ -341,7 +341,11 @@ fn compare(a: &ScoredItem, b: &ScoredItem) -> i64 {
     }
 
     if a.recency_score != b.recency_score {
-        return if a.recency_score > b.recency_score { -1 } else { 1 };
+        return if a.recency_score > b.recency_score {
+            -1
+        } else {
+            1
+        };
     }
 
     let fallback = fallback_compare(&a.item, &b.item);
@@ -368,12 +372,12 @@ fn match_distance(item: &ScoredItem) -> Option<i64> {
         .score
         .description_match
         .as_ref()
-        .map_or(false, |m| !m.is_empty());
+        .is_some_and(|m| !m.is_empty());
     let label_nonempty = item
         .score
         .label_match
         .as_ref()
-        .map_or(false, |m| !m.is_empty());
+        .is_some_and(|m| !m.is_empty());
 
     if description_nonempty {
         match_start = item.score.description_match.as_ref().unwrap()[0].start;
@@ -696,7 +700,7 @@ fn normalize_matches(matches: &[Match]) -> Option<Vec<Match>> {
     }
 
     let mut sorted = matches.to_vec();
-    sorted.sort_by(|a, b| a.start.cmp(&b.start));
+    sorted.sort_by_key(|a| a.start);
 
     let mut normalized: Vec<Match> = Vec::new();
     let mut current: Option<Match> = None;
@@ -789,7 +793,11 @@ fn prepare_query(original: &str) -> PreparedQuery {
 
     PreparedQuery {
         piece,
-        values: if values.is_empty() { None } else { Some(values) },
+        values: if values.is_empty() {
+            None
+        } else {
+            Some(values)
+        },
     }
 }
 
@@ -909,8 +917,18 @@ mod tests {
     // Swift: showsGlobalItemsWhenQueryEmpty
     #[test]
     fn shows_global_items_when_query_empty() {
-        let open_settings = item("global.open-settings", "Open Settings", None, Kind::OpenSettings);
-        let new_worktree = item("global.new-worktree", "New Worktree", None, Kind::NewWorktree);
+        let open_settings = item(
+            "global.open-settings",
+            "Open Settings",
+            None,
+            Kind::OpenSettings,
+        );
+        let new_worktree = item(
+            "global.new-worktree",
+            "New Worktree",
+            None,
+            Kind::NewWorktree,
+        );
         let select_fox = item(
             "worktree.fox.select",
             "Repo / fox",
@@ -930,7 +948,13 @@ mod tests {
             Kind::RemoveWorktree("wt-fox".into(), "repo-fox".into()),
         );
         let result = filter(
-            &[open_settings, new_worktree, select_fox, archive_fox, remove_fox],
+            &[
+                open_settings,
+                new_worktree,
+                select_fox,
+                archive_fox,
+                remove_fox,
+            ],
             "",
         );
         assert!(result.is_empty());
@@ -963,7 +987,7 @@ mod tests {
             Some("main"),
             Kind::WorktreeSelect("wt-fox".into()),
         );
-        assert_eq!(ids(&filter(&[it.clone()], "main")), vec![it.id]);
+        assert_eq!(ids(&filter(std::slice::from_ref(&it), "main")), vec![it.id]);
     }
 
     // Swift: fuzzyMatchesMultiplePieces
@@ -975,13 +999,21 @@ mod tests {
             Some("main"),
             Kind::WorktreeSelect("wt-fox".into()),
         );
-        assert_eq!(ids(&filter(&[it.clone()], "repo main")), vec![it.id]);
+        assert_eq!(
+            ids(&filter(std::slice::from_ref(&it), "repo main")),
+            vec![it.id]
+        );
     }
 
     // Swift: worktreeExactPrefixOutranksGlobalSubstringMatch
     #[test]
     fn worktree_exact_outranks_global_substring() {
-        let open_settings = item("global.open-settings", "Open Settings", None, Kind::OpenSettings);
+        let open_settings = item(
+            "global.open-settings",
+            "Open Settings",
+            None,
+            Kind::OpenSettings,
+        );
         let wt_open = item(
             "worktree.open.select",
             "open",
@@ -1008,7 +1040,12 @@ mod tests {
     // Swift: queryRanksByFuzzyScoreAcrossAllItems
     #[test]
     fn query_ranks_by_fuzzy_score_across_all_items() {
-        let open_settings = item("global.open-settings", "Open Settings", None, Kind::OpenSettings);
+        let open_settings = item(
+            "global.open-settings",
+            "Open Settings",
+            None,
+            Kind::OpenSettings,
+        );
         let select_settings = item(
             "worktree.settings.select",
             "Repo / settings",
@@ -1022,7 +1059,12 @@ mod tests {
     // Swift: fuzzyRanksPrefixAndShorterLabelFirst
     #[test]
     fn fuzzy_ranks_prefix_and_shorter_label_first() {
-        let short = item("worktree.set.select", "Set", None, Kind::WorktreeSelect("wt-set".into()));
+        let short = item(
+            "worktree.set.select",
+            "Set",
+            None,
+            Kind::WorktreeSelect("wt-set".into()),
+        );
         let long = item(
             "worktree.settings.select",
             "Settings",
@@ -1055,7 +1097,12 @@ mod tests {
     // Swift: globalAndWorktreeItemsInterleavedByScore
     #[test]
     fn global_and_worktree_items_interleaved_by_score() {
-        let open_repo = item("global.open-repository", "Open Repository", None, Kind::OpenRepository);
+        let open_repo = item(
+            "global.open-repository",
+            "Open Repository",
+            None,
+            Kind::OpenRepository,
+        );
         let wt_repo = item(
             "worktree.repo.select",
             "repo",
@@ -1068,7 +1115,10 @@ mod tests {
             None,
             Kind::RefreshWorktrees,
         );
-        let result = filter(&[open_repo.clone(), wt_repo.clone(), refresh.clone()], "repo");
+        let result = filter(
+            &[open_repo.clone(), wt_repo.clone(), refresh.clone()],
+            "repo",
+        );
         assert!(result.iter().any(|i| i.id == wt_repo.id));
         assert!(result.iter().any(|i| i.id == open_repo.id));
         assert!(!result.iter().any(|i| i.id == refresh.id));
@@ -1077,9 +1127,24 @@ mod tests {
     // Swift: multipleWorktreesCanAppearBeforeGlobalItems
     #[test]
     fn multiple_worktrees_can_appear_before_global_items() {
-        let open_settings = item("global.open-settings", "Open Settings", None, Kind::OpenSettings);
-        let alpha = item("worktree.alpha.select", "set", None, Kind::WorktreeSelect("wt-alpha".into()));
-        let beta = item("worktree.beta.select", "sett", None, Kind::WorktreeSelect("wt-beta".into()));
+        let open_settings = item(
+            "global.open-settings",
+            "Open Settings",
+            None,
+            Kind::OpenSettings,
+        );
+        let alpha = item(
+            "worktree.alpha.select",
+            "set",
+            None,
+            Kind::WorktreeSelect("wt-alpha".into()),
+        );
+        let beta = item(
+            "worktree.beta.select",
+            "sett",
+            None,
+            Kind::WorktreeSelect("wt-beta".into()),
+        );
         let result = filter(&[open_settings, alpha.clone(), beta.clone()], "set");
         assert_eq!(result.len(), 3);
         assert_eq!(result[0].id, alpha.id);
@@ -1096,7 +1161,12 @@ mod tests {
             Kind::MergePullRequest("wt-1".into()),
             0,
         );
-        let wt_merge = item("worktree.merge.select", "Merge", None, Kind::WorktreeSelect("wt-merge".into()));
+        let wt_merge = item(
+            "worktree.merge.select",
+            "Merge",
+            None,
+            Kind::WorktreeSelect("wt-merge".into()),
+        );
         let result = filter(&[wt_merge.clone(), pr.clone()], "merge");
         assert_eq!(result.len(), 2);
         let pr_index = result.iter().position(|i| i.id == pr.id).unwrap();
@@ -1108,7 +1178,12 @@ mod tests {
     #[test]
     fn recency_breaks_ties_across_item_types() {
         let now = 1_000_000.0_f64;
-        let global_item = item("global.open-settings", "Open Settings", None, Kind::OpenSettings);
+        let global_item = item(
+            "global.open-settings",
+            "Open Settings",
+            None,
+            Kind::OpenSettings,
+        );
         let worktree_item = item(
             "worktree.settings.select",
             "Repo / settings",
@@ -1118,14 +1193,24 @@ mod tests {
         let mut recency = HashMap::new();
         recency.insert(worktree_item.id.clone(), now - 1.0 * 86_400.0);
         recency.insert(global_item.id.clone(), now - 20.0 * 86_400.0);
-        let result = filter_items(&[global_item, worktree_item.clone()], "settings", &recency, now);
+        let result = filter_items(
+            &[global_item, worktree_item.clone()],
+            "settings",
+            &recency,
+            now,
+        );
         assert_eq!(result.first().map(|i| i.id.clone()), Some(worktree_item.id));
     }
 
     // Swift: supacodeItemsBeatGhosttyItemsWhenScoresTie (renamed terminal-agnostic)
     #[test]
     fn supacode_items_beat_terminal_items_when_scores_tie() {
-        let supacode_item = item("global.open-settings", "Open Settings", None, Kind::OpenSettings);
+        let supacode_item = item(
+            "global.open-settings",
+            "Open Settings",
+            None,
+            Kind::OpenSettings,
+        );
         let terminal_item = CommandPaletteItem::with_tier(
             "terminal.open-settings|Open Settings",
             "Open Settings",
@@ -1133,7 +1218,10 @@ mod tests {
             Kind::TerminalCommand("open_settings".into()),
             DEFAULT_PRIORITY_TIER + 100,
         );
-        let result = filter(&[terminal_item.clone(), supacode_item.clone()], "open settings");
+        let result = filter(
+            &[terminal_item.clone(), supacode_item.clone()],
+            "open settings",
+        );
         assert_eq!(ids(&result), vec![supacode_item.id, terminal_item.id]);
     }
 
@@ -1159,8 +1247,18 @@ mod tests {
     // Swift: shorterWorktreeLabelWinsOverLongerGlobalLabel
     #[test]
     fn shorter_worktree_label_wins_over_longer_global_label() {
-        let global_item = item("global.new-worktree", "New Worktree", None, Kind::NewWorktree);
-        let worktree_item = item("worktree.new.select", "new", None, Kind::WorktreeSelect("wt-new".into()));
+        let global_item = item(
+            "global.new-worktree",
+            "New Worktree",
+            None,
+            Kind::NewWorktree,
+        );
+        let worktree_item = item(
+            "worktree.new.select",
+            "new",
+            None,
+            Kind::WorktreeSelect("wt-new".into()),
+        );
         let result = filter(&[global_item, worktree_item.clone()], "new");
         assert_eq!(result.first().map(|i| i.id.clone()), Some(worktree_item.id));
     }
@@ -1168,8 +1266,18 @@ mod tests {
     // Swift: inputOrderDoesNotAffectScoreBasedRanking
     #[test]
     fn input_order_does_not_affect_score_based_ranking() {
-        let global_item = item("global.open-settings", "Open Settings", None, Kind::OpenSettings);
-        let worktree_item = item("worktree.open.select", "open", None, Kind::WorktreeSelect("wt-open".into()));
+        let global_item = item(
+            "global.open-settings",
+            "Open Settings",
+            None,
+            Kind::OpenSettings,
+        );
+        let worktree_item = item(
+            "worktree.open.select",
+            "open",
+            None,
+            Kind::WorktreeSelect("wt-open".into()),
+        );
         let result_ab = filter(&[global_item.clone(), worktree_item.clone()], "open");
         let result_ba = filter(&[worktree_item.clone(), global_item.clone()], "open");
         assert_eq!(
