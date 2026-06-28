@@ -23,7 +23,7 @@
 
 ```
 supacode-linux/                      # new Cargo workspace (sibling concept; lives at repo subdir)
-├── Cargo.toml                       # [workspace] members = ["core", "app"]
+├── Cargo.toml                       # [workspace] members = ["core"] (+ "app" from Task 4)
 ├── rust-toolchain.toml              # pin stable
 ├── core/
 │   ├── Cargo.toml
@@ -60,7 +60,7 @@ Responsibilities: `core` has zero GTK dependencies so reducer logic stays pure a
 ```toml
 [workspace]
 resolver = "2"
-members = ["core", "app"]
+members = ["core"]          # "app" is added in Task 4 so the core tasks (1-3) build fully offline
 
 [workspace.package]
 edition = "2021"
@@ -456,7 +456,9 @@ Stand up the visible bones: a libadwaita app window containing an `AdwTabView`; 
 - Create: `supacode-linux/app/src/terminal.rs`
 - Create: `supacode-linux/app/src/main.rs`
 
-- [ ] **Step 1: Create the app crate manifest**
+- [ ] **Step 1: Register the app crate in the workspace, then create its manifest**
+
+First add `"app"` to `members` in `supacode-linux/Cargo.toml` so it reads `members = ["core", "app"]`. Then create the manifest.
 
 `supacode-linux/app/Cargo.toml`:
 
