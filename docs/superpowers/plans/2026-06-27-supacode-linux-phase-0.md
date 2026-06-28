@@ -179,7 +179,7 @@ pub enum Kind {
     RenameBranch(String, String),
     ViewArchivedWorktrees,
     RefreshWorktrees,
-    GhosttyCommand(String),
+    TerminalCommand(String), // terminal-agnostic (was ghosttyCommand); maps to GTK shell pane/split actions
     OpenPullRequest(String),
     MarkPullRequestReady(String),
     MergePullRequest(String),
@@ -319,14 +319,14 @@ mod tests {
         items.iter().map(|i| i.id.clone()).collect()
     }
 
-    // Swift: emptyQueryHidesGhosttyCommands
+    // Swift: emptyQueryHidesGhosttyCommands (renamed terminal-agnostic)
     #[test]
-    fn empty_query_hides_ghostty_but_keeps_pr_actions() {
-        let ghostty = item(
-            "ghostty.goto_split:right|Focus Split Right",
+    fn empty_query_hides_terminal_commands_but_keeps_pr_actions() {
+        let term_cmd = item(
+            "terminal.goto_split:right|Focus Split Right",
             "Focus Split Right",
             None,
-            Kind::GhosttyCommand("goto_split:right".into()),
+            Kind::TerminalCommand("goto_split:right".into()),
         );
         let pr = CommandPaletteItem::with_tier(
             "pr.open",
@@ -335,8 +335,8 @@ mod tests {
             Kind::OpenPullRequest("wt-1".into()),
             2,
         );
-        let result = filter(&[ghostty.clone(), pr.clone()], "");
-        assert!(!result.iter().any(|i| i.id == ghostty.id));
+        let result = filter(&[term_cmd.clone(), pr.clone()], "");
+        assert!(!result.iter().any(|i| i.id == term_cmd.id));
         assert!(result.iter().any(|i| i.id == pr.id));
     }
 
@@ -612,10 +612,15 @@ fn build_ui(app: &adw::Application) {
 Run: `cd supacode-linux && cargo build -p supacode-app`
 Expected: builds. If `spawn_async` or any widget setter signature mismatches the pinned crate, fix it against `cargo doc -p vte4 --open` / `gtk4` docs — resolving these exact signatures **is** the spike's job. Do not move on until it builds.
 
-- [ ] **Step 5: Run and verify manually**
+- [ ] **Step 5: Run, record a video while manipulating it, then watch the video to verify**
 
 Run: `cd supacode-linux && cargo run -p supacode-app`
-Expected: a libadwaita window opens with **two tabs**, each showing a live shell prompt you can type into; clicking the split button shows **two terminals side by side** in the current tab. Record a short screen capture named `phase0-spike-a.gif` (or `.mp4`) under `supacode-linux/docs/`.
+
+Record a screen **video** and manipulate the app on camera: open a second tab, type `echo hi` into each shell and confirm it echoes, then click the split button. Save it as `supacode-linux/docs/phase0-spike-a.mp4`.
+- Wayland: `wf-recorder -f supacode-linux/docs/phase0-spike-a.mp4` (start before, Ctrl-C after).
+- X11: `ffmpeg -f x11grab -framerate 30 -i :0.0 supacode-linux/docs/phase0-spike-a.mp4`.
+
+Then **open the video and watch it**, confirming visually: two tabs each with a live prompt; `echo hi` echoes in both; the split shows two terminals side by side. Do not mark this step done from the code compiling alone — confirm the behavior from the recording.
 
 - [ ] **Step 6: Commit**
 
@@ -636,9 +641,9 @@ git commit -m "feat(linux/app): vte4 terminal in libadwaita window with tabs + s
 ```bash
 cd supacode-linux
 cargo test -p supacode-core            # Spike B: all ported palette tests green
-cargo run -p supacode-app              # Spike A: terminal window, 2 tabs + 1 split (visual)
+cargo run -p supacode-app              # Spike A: terminal window, 2 tabs + 1 split (record + watch)
 ```
-Expected: `cargo test` reports all passing; the app shows the terminal/tabs/split behavior; `phase0-spike-a.gif` exists.
+Expected: `cargo test` reports all passing; `supacode-linux/docs/phase0-spike-a.mp4` exists and, **on watching it**, visibly shows two tabs each with a live prompt, `echo hi` echoing in both, and a working side-by-side split.
 
 - [ ] **Step 2: Write the velocity + findings report**
 
